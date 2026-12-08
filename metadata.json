@@ -1,0 +1,6 @@
+{
+  "name": "Mission Language Training Center",
+  "description": "Full-stack language training center website and institute management system for Mission Language Training Center, Chittagong, Bangladesh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
