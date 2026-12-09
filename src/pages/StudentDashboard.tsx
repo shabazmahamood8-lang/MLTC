@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { DashboardShell, type SidebarNavItem } from '../components/DashboardShell';
 import { ReceiptModal } from '../components/ReceiptModal';
+import { PasswordInput } from './AuthPages';
 import { apiRequest, formatBDT } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -142,6 +143,12 @@ export default function StudentDashboard() {
     smsConsent: user?.smsConsent !== false,
   });
   const [profileMsg, setProfileMsg] = useState('');
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmNewPassword: '',
+  });
+  const [passwordMsg, setPasswordMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -321,6 +328,32 @@ export default function StudentDashboard() {
       await refreshUser();
     } catch (err) {
       setProfileMsg(err instanceof Error ? err.message : 'Update failed.');
+    }
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPasswordMsg(null);
+    if (passwordForm.newPassword.length < 8) {
+      setPasswordMsg({ type: 'err', text: 'New password must be at least 8 characters.' });
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmNewPassword) {
+      setPasswordMsg({ type: 'err', text: 'New passwords do not match.' });
+      return;
+    }
+    try {
+      const res = await apiRequest<{ message: string }>('/api/auth/profile', {
+        method: 'PATCH',
+        json: {
+          currentPassword: passwordForm.currentPassword,
+          newPassword: passwordForm.newPassword,
+        },
+      });
+      setPasswordMsg({ type: 'ok', text: res.message || 'Password updated successfully.' });
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmNewPassword: '' });
+    } catch (err) {
+      setPasswordMsg({ type: 'err', text: err instanceof Error ? err.message : 'Unable to update password.' });
     }
   }
 
@@ -968,42 +1001,85 @@ export default function StudentDashboard() {
           )}
 
           {tab === 'profile' && (
-            <form onSubmit={handleSaveProfile} className="max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
-              <h2 className="font-display font-bold text-lg">Profile & Notification Preferences</h2>
-              {studentProfile?.studentCode && (
-                <p className="text-xs font-mono text-slate-500">Student ID: {studentProfile.studentCode}</p>
-              )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs text-slate-500 mb-1">Full Name</label>
-                  <input type="text" required value={profileForm.fullName} onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <form onSubmit={handleSaveProfile} className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+                <h2 className="font-display font-bold text-lg">Profile & Notification Preferences</h2>
+                {studentProfile?.studentCode && (
+                  <p className="text-xs font-mono text-slate-500">Student ID: {studentProfile.studentCode}</p>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">Full Name</label>
+                    <input type="text" required value={profileForm.fullName} onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">Phone</label>
+                    <input type="tel" required value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">Education Level</label>
+                    <input type="text" value={profileForm.educationLevel} onChange={(e) => setProfileForm({ ...profileForm, educationLevel: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">Target Country</label>
+                    <input type="text" value={profileForm.targetCountry} onChange={(e) => setProfileForm({ ...profileForm, targetCountry: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-500 mb-1">Phone</label>
-                  <input type="tel" required value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+                  <label className="block text-xs text-slate-500 mb-1">Address</label>
+                  <input type="text" value={profileForm.address} onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+                </div>
+                <label className="flex items-center gap-2 text-xs">
+                  <input type="checkbox" checked={profileForm.smsConsent} onChange={(e) => setProfileForm({ ...profileForm, smsConsent: e.target.checked })} />
+                  <span>Receive automated class attendance and installment SMS alerts</span>
+                </label>
+                {profileMsg && <p className="text-xs text-emerald-600">{profileMsg}</p>}
+                <button type="submit" className="px-5 py-2.5 rounded-lg bg-blue-900 text-white dark:bg-blue-600 text-sm font-medium whitespace-nowrap">
+                  Save Profile
+                </button>
+              </form>
+
+              <form onSubmit={handleChangePassword} className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+                <h2 className="font-display font-bold text-lg">Change Portal Password</h2>
+                <div>
+                  <label className="block text-xs text-slate-500 mb-1">Current Password</label>
+                  <PasswordInput
+                    required
+                    autoComplete="current-password"
+                    value={passwordForm.currentPassword}
+                    onChange={(v) => setPasswordForm({ ...passwordForm, currentPassword: v })}
+                  />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-500 mb-1">Education Level</label>
-                  <input type="text" value={profileForm.educationLevel} onChange={(e) => setProfileForm({ ...profileForm, educationLevel: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+                  <label className="block text-xs text-slate-500 mb-1">New Password (min 8 characters)</label>
+                  <PasswordInput
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={passwordForm.newPassword}
+                    onChange={(v) => setPasswordForm({ ...passwordForm, newPassword: v })}
+                  />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-500 mb-1">Target Country</label>
-                  <input type="text" value={profileForm.targetCountry} onChange={(e) => setProfileForm({ ...profileForm, targetCountry: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+                  <label className="block text-xs text-slate-500 mb-1">Confirm New Password</label>
+                  <PasswordInput
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={passwordForm.confirmNewPassword}
+                    onChange={(v) => setPasswordForm({ ...passwordForm, confirmNewPassword: v })}
+                  />
                 </div>
-              </div>
-              <div>
-                <label className="block text-xs text-slate-500 mb-1">Address</label>
-                <input type="text" value={profileForm.address} onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
-              </div>
-              <label className="flex items-center gap-2 text-xs">
-                <input type="checkbox" checked={profileForm.smsConsent} onChange={(e) => setProfileForm({ ...profileForm, smsConsent: e.target.checked })} />
-                <span>Receive automated class attendance and installment SMS alerts</span>
-              </label>
-              {profileMsg && <p className="text-xs text-emerald-600">{profileMsg}</p>}
-              <button type="submit" className="px-5 py-2.5 rounded-lg bg-blue-900 text-white dark:bg-blue-600 text-sm font-medium">
-                Save Profile
-              </button>
-            </form>
+                {passwordMsg && (
+                  <p className={`text-xs ${passwordMsg.type === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                    {passwordMsg.text}
+                  </p>
+                )}
+                <button type="submit" className="px-5 py-2.5 rounded-lg bg-blue-900 text-white dark:bg-blue-600 text-sm font-medium whitespace-nowrap">
+                  Update Password
+                </button>
+              </form>
+            </div>
           )}
         </>
       )}

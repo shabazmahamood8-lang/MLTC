@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/api';
+import { PasswordInput } from '../AuthPages';
 
 export function AdminCMSModule({ mode }: { mode: 'cms' | 'settings' }) {
   const [settings, setSettings] = useState<any>(null);
@@ -206,6 +207,8 @@ export function AdminUsersModule() {
   const [users, setUsers] = useState<any[]>([]);
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', role: 'admin' });
   const [msg, setMsg] = useState('');
+  const [resetTarget, setResetTarget] = useState<{ id: string; email: string } | null>(null);
+  const [resetPw, setResetPw] = useState('');
 
   const load = () => apiRequest<{ users: any[] }>('/api/admin/users').then((r) => setUsers(r.users));
   useEffect(() => { void load(); }, []);
@@ -223,6 +226,20 @@ export function AdminUsersModule() {
     }
   }
 
+  async function handleResetPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!resetTarget) return;
+    setMsg('');
+    try {
+      await apiRequest(`/api/admin/users/${resetTarget.id}`, { method: 'PATCH', json: { newPassword: resetPw } });
+      setMsg(`Password updated for ${resetTarget.email}.`);
+      setResetTarget(null);
+      setResetPw('');
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Unable to reset password.');
+    }
+  }
+
   return (
     <div className="space-y-6">
       <form onSubmit={create} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-3">
@@ -231,21 +248,38 @@ export function AdminUsersModule() {
           <input type="text" required placeholder="Full Name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
           <input type="email" required placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
           <input type="tel" required placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
-          <input type="password" required minLength={8} placeholder="Password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+          <PasswordInput required minLength={8} placeholder="Password (min 8)" value={form.password} onChange={(v) => setForm({ ...form, password: v })} className="py-2" />
           <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">
             <option value="admin">Admin</option><option value="accountant">Accountant</option><option value="mentor">Mentor</option>
           </select>
         </div>
-        {msg && <p className="text-xs text-blue-700">{msg}</p>}
+        {msg && <p className="text-xs text-blue-700 dark:text-blue-400">{msg}</p>}
         <button type="submit" className="px-4 py-2 rounded-lg bg-blue-900 text-white text-xs font-medium">Create Staff Account</button>
       </form>
+
+      {resetTarget && (
+        <form onSubmit={handleResetPassword} className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex flex-wrap items-center gap-3">
+          <span className="text-xs font-medium">Set new password for {resetTarget.email}:</span>
+          <div className="w-64">
+            <PasswordInput required minLength={8} placeholder="New password (min 8)" value={resetPw} onChange={setResetPw} className="bg-white dark:bg-slate-900 py-1.5" />
+          </div>
+          <button type="submit" className="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-medium whitespace-nowrap">Save Password</button>
+          <button type="button" onClick={() => { setResetTarget(null); setResetPw(''); }} className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs">Cancel</button>
+        </form>
+      )}
+
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800">
         {users.map((u) => (
-          <div key={u._id} className="p-4 flex justify-between items-center text-sm">
+          <div key={u._id} className="p-4 flex justify-between items-center text-sm gap-4">
             <div><p className="font-semibold">{u.fullName} <span className="text-xs font-mono text-slate-400">({u.role})</span></p><p className="text-xs text-slate-500">{u.email}</p></div>
-            <button type="button" onClick={async () => { await apiRequest(`/api/admin/users/${u._id}`, { method: 'PATCH', json: { isActive: !u.isActive } }); void load(); }} className="text-xs text-red-600 hover:underline">
-              {u.isActive ? 'Deactivate' : 'Activate'}
-            </button>
+            <div className="flex items-center gap-3 shrink-0">
+              <button type="button" onClick={() => { setResetTarget({ id: u._id, email: u.email }); setResetPw(''); }} className="text-xs text-amber-700 dark:text-amber-400 hover:underline">
+                Reset Password
+              </button>
+              <button type="button" onClick={async () => { await apiRequest(`/api/admin/users/${u._id}`, { method: 'PATCH', json: { isActive: !u.isActive } }); void load(); }} className="text-xs text-red-600 hover:underline">
+                {u.isActive ? 'Deactivate' : 'Activate'}
+              </button>
+            </div>
           </div>
         ))}
       </div>

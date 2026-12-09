@@ -1,0 +1,157 @@
+{
+  "users": [
+    {
+      "fullName": "Shabaz Mahamood",
+      "email": "shabazmahamood8@gmail.com",
+      "phone": "+8801700000000",
+      "passwordHash": "f50473d4dd735cb2cc18234042b90447:843d99ec93d615e31a247aee1e13ece17d1db9bf3bf36c29a079a19541b3f7d39a3c5ac8b3c35b1aba2931daffb06a45de0817e08acb440ae5d9e7860402a25b",
+      "role": "super_admin",
+      "emailVerified": true,
+      "isActive": true,
+      "smsConsent": true,
+      "_id": "4f6b25f12c0b6f1fd4c90f9a",
+      "createdAt": "2026-12-09T04:20:38.377Z",
+      "updatedAt": "2026-12-09T04:20:38.428Z",
+      "lastLoginAt": "2026-12-09T04:20:38.428Z"
+    }
+  ],
+  "studentProfiles": [],
+  "adminProfiles": [
+    {
+      "userId": "4f6b25f12c0b6f1fd4c90f9a",
+      "department": "Executive Administration",
+      "designation": "Super Administrator",
+      "permissions": [
+        "*"
+      ],
+      "_id": "d1f17ccd1d32dfcdd4d848f3",
+      "createdAt": "2026-12-09T04:20:38.378Z",
+      "updatedAt": "2026-12-09T04:20:38.378Z"
+    }
+  ],
+  "courseCategories": [
+    {
+      "name": "German Language",
+      "slug": "german-language",
+      "description": "Goethe-Zertifikat aligned A1 to B2 intensive language tracks for higher study and career pathways in Germany.",
+      "isActive": true,
+      "_id": "05a038bb0b4a040950528f2b",
+      "createdAt": "2026-12-09T04:09:48.033Z",
+      "updatedAt": "2026-12-09T04:09:48.033Z"
+    },
+    {
+      "name": "Korean Language",
+      "slug": "korean-language",
+      "description": "EPS-TOPIK and TOPIK structured Korean training for work permits and Korean university admissions.",
+      "isActive": true,
+      "_id": "7418de4887062397904ce238",
+      "createdAt": "2026-12-09T04:09:48.033Z",
+      "updatedAt": "2026-12-09T04:09:48.033Z"
+    },
+    {
+      "name": "English Language",
+      "slug": "english-language",
+      "description": "IELTS academic/general preparation, spoken fluency, and business communication mastery.",
+      "isActive": true,
+      "_id": "89877538ad39cf3b4286e9bb",
+      "createdAt": "2026-12-09T04:09:48.033Z",
+      "updatedAt": "2026-12-09T04:09:48.033Z"
+    },
+    {
+      "name": "Japanese Language",
+      "slug": "japanese-language",
+      "description": "JLPT N5–N3 and NAT-TEST preparation covering Kanji, grammar, listening, and cultural readiness.",
+      "isActive": true,
+      "_id": "7a1c611b790ffb810731efb0",
+      "createdAt": "2026-12-09T04:09:48.034Z",
+      "updatedAt": "2026-12-09T04:09:48.034Z"
+    }
+  ],
+  "courses": [],
+  "mentors": [],
+  "batches": [],
+  "enrollments": [],
+  "payments": [],
+  "installmentPlans": [],
+  "installments": [],
+  "attendanceSessions": [],
+  "attendanceRecords": [],
+  "exams": [],
+  "questions": [],
+  "examAttempts": [],
+  "examAnswers": [],
+  "examResults": [],
+  "notices": [],
+  "reviews": [],
+  "successStories": [],
+  "contactMessages": [],
+  "websiteSettings": [
+    {
+      "singletonKey": "primary",
+      "instituteName": "Mission Language Training Center",
+      "tagline": "Structured International Language Education in Chittagong",
+      "logoUrl": "",
+      "heroTitle": "Master Global Languages With Verified Academic Rigor",
+      "heroSubtitle": "Mission Language Training Center in Chittagong prepares learners for Germany, South Korea, Japan, and global English certifications through structured cohorts, live assessments, and transparent progress tracking.",
+      "heroImageUrl": "/src/assets/images/hero_campus_classroom_1796757813644.jpg",
+      "aboutTitle": "Built for Measurable Proficiency",
+      "aboutDescription": "Located in Chittagong, Bangladesh, Mission Language Training Center combines certified language instructors, small cohort sizes, structured syllabus milestones, and continuous examination feedback so every student progresses with clarity.",
+      "whyChooseUs": [
+        {
+          "title": "CEFR, TOPIK & JLPT Aligned Curriculum",
+          "description": "Every syllabus maps directly to official international examination benchmarks and embassy interview standards."
+        },
+        {
+          "title": "Verified Attendance & Parent Alerts",
+          "description": "Class attendance is recorded per session and triggers automated SMS notifications to keep learners accountable."
+        },
+        {
+          "title": "Structured Online Assessments",
+          "description": "Timed mock exams with automated objective grading and detailed instructor feedback prepare students for test day."
+        },
+        {
+          "title": "Transparent Installment Tracking",
+          "description": "Pay via SSLCommerz, bKash, or Bangla QR with automated digital receipts and real-time installment balances."
+        }
+      ],
+      "phone": "+880 1800-000000",
+      "email": "admissions@missionltc.edu.bd",
+      "address": "GEC Circle, Nasirabad, Chattogram 4000, Bangladesh",
+      "googleMapsUrl": "https://maps.google.com/?q=GEC+Circle+Chittagong+Bangladesh",
+      "facebookUrl": "https://facebook.com",
+      "youtubeUrl": "",
+      "linkedinUrl": "",
+      "footerText": "Mission Language Training Center, Chittagong. All academic records and fee receipts are digitally verified.",
+      "seoTitle": "Mission Language Training Center | Chittagong, Bangladesh",
+      "seoDescription": "International language training center in Chittagong offering German, Korean, English, and Japanese programs.",
+      "banglaQrImageUrl": "/src/assets/images/bangla_qr_stand_1796757814136.jpg",
+      "banglaQrMerchantName": "Mission Language Training Center",
+      "banglaQrMerchantNumber": "Configure Merchant Account in Settings",
+      "minInitialPayment": 10000,
+      "minInstallmentAmount": 5000,
+      "defaultInstallmentCount": 4,
+      "gracePeriodDays": 5,
+      "lateFeeAmount": 500,
+      "_id": "6a91cef511137be984c665f4",
+      "createdAt": "2026-12-09T04:09:48.032Z",
+      "updatedAt": "2026-12-09T04:09:48.032Z"
+    }
+  ],
+  "smsLogs": [],
+  "emailLogs": [],
+  "auditLogs": [
+    {
+      "actorId": "4f6b25f12c0b6f1fd4c90f9a",
+      "actorName": "Shabaz Mahamood",
+      "actorRole": "super_admin",
+      "action": "BOOTSTRAP_SUPER_ADMIN",
+      "entityType": "User",
+      "entityId": "4f6b25f12c0b6f1fd4c90f9a",
+      "summary": "Initial Super Admin account claimed for shabazmahamood8@gmail.com.",
+      "metadata": {},
+      "_id": "fdbe695d95959e7e7dd2c990",
+      "createdAt": "2026-12-09T04:20:38.378Z",
+      "updatedAt": "2026-12-09T04:20:38.378Z"
+    }
+  ]
+}

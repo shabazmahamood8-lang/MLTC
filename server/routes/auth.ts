@@ -23,8 +23,17 @@ function getBaseUrl(req: { headers: Record<string, unknown>; protocol: string })
   return `${proto}://${host}`;
 }
 
+function isHttpsRequest(req: import('express').Request): boolean {
+  const protoHeader = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  const isLocalHost = host.startsWith('localhost') || host.startsWith('127.0.0.1');
+  if (req.secure || protoHeader === 'https') return true;
+  if (!isLocalHost && process.env.APP_URL?.trim().startsWith('https://')) return true;
+  return false;
+}
+
 function setSessionCookie(res: import('express').Response, req: import('express').Request, token: string) {
-  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const isHttps = isHttpsRequest(req);
   res.cookie('mltc_session', token, {
     httpOnly: true,
     secure: Boolean(isHttps),
@@ -49,11 +58,11 @@ router.get('/bootstrap-status', async (_req, res) => {
 
 const bootstrapSchema = z
   .object({
-    fullName: z.string().min(2).max(100),
-    email: z.string().email(),
-    phone: z.string().min(8).max(20),
-    password: z.string().min(8).max(128),
-    confirmPassword: z.string().min(8).max(128),
+    fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(100),
+    email: z.string().trim().email('Please enter a valid email address.'),
+    phone: z.string().trim().min(8, 'Please enter a valid phone number.').max(20),
+    password: z.string().min(8, 'Password must be at least 8 characters.').max(128),
+    confirmPassword: z.string().min(8, 'Confirm password must be at least 8 characters.').max(128),
     passcode: z.string().optional(),
   })
   .refine((d) => d.password === d.confirmPassword, {
@@ -277,7 +286,17 @@ router.post('/login', rateLimit(20, 60_000), async (req, res) => {
     }
     const email = parsed.data.email.trim().toLowerCase();
     const user = await db.findOne('users', { email });
-    if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
+    if (!user) {
+      const totalUsers = await db.count('users', {});
+      if (totalUsers === 0) {
+        return res.status(401).json({
+          error: 'No portal accounts exist yet. Use First-Time Super Admin Setup or register a student account first.',
+          code: 'NO_ACCOUNTS_EXIST',
+        });
+      }
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+    if (!verifyPassword(parsed.data.password, user.passwordHash)) {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
     if (!user.isActive) {
@@ -300,11 +319,12 @@ router.post('/login', rateLimit(20, 60_000), async (req, res) => {
 });
 
 router.post('/logout', (req, res) => {
-  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const isHttps = isHttpsRequest(req);
   res.clearCookie('mltc_session', {
     httpOnly: true,
     secure: Boolean(isHttps),
     sameSite: isHttps ? 'none' : 'lax',
+    ...(isHttps ? { partitioned: true } : {}),
     path: '/',
   });
   res.json({ message: 'Signed out successfully.' });
@@ -321,14 +341,14 @@ router.get('/me', requireAuth, async (req, res) => {
 });
 
 const updateProfileSchema = z.object({
-  fullName: z.string().min(2).max(100).optional(),
-  phone: z.string().min(8).max(20).optional(),
+  fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(100).optional(),
+  phone: z.string().trim().min(8, 'Phone number must be at least 8 characters.').max(20).optional(),
   smsConsent: z.boolean().optional(),
   address: z.string().max(300).optional(),
   educationLevel: z.string().max(120).optional(),
   targetCountry: z.string().max(100).optional(),
   currentPassword: z.string().optional(),
-  newPassword: z.string().min(8).max(128).optional(),
+  newPassword: z.string().max(128).optional(),
 });
 
 router.patch('/profile', requireAuth, async (req, res) => {
@@ -343,11 +363,16 @@ router.patch('/profile', requireAuth, async (req, res) => {
     if (parsed.data.phone) updates.phone = parsed.data.phone.trim();
     if (typeof parsed.data.smsConsent === 'boolean') updates.smsConsent = parsed.data.smsConsent;
 
-    if (parsed.data.newPassword) {
+    let passwordChanged = false;
+    if (parsed.data.newPassword && parsed.data.newPassword.length > 0) {
+      if (parsed.data.newPassword.length < 8) {
+        return res.status(400).json({ error: 'New password must be at least 8 characters.' });
+      }
       if (!parsed.data.currentPassword || !verifyPassword(parsed.data.currentPassword, user.passwordHash)) {
         return res.status(400).json({ error: 'Current password is incorrect.' });
       }
       updates.passwordHash = hashPassword(parsed.data.newPassword);
+      passwordChanged = true;
     }
 
     const updatedUser = await db.updateById('users', user._id, updates);
@@ -363,9 +388,19 @@ router.patch('/profile', requireAuth, async (req, res) => {
       }
     }
 
+    if (passwordChanged) {
+      await logAudit({
+        actor: updatedUser || user,
+        action: 'PASSWORD_CHANGED',
+        entityType: 'User',
+        entityId: user._id,
+        summary: `Password changed by ${user.email}.`,
+      });
+    }
+
     return res.json({
       user: sanitizeUserForClient(updatedUser || user),
-      message: 'Profile updated successfully.',
+      message: passwordChanged ? 'Password updated successfully.' : 'Profile updated successfully.',
     });
   } catch (err) {
     return res.status(400).json({ error: safeErrorMessage(err) });
@@ -410,8 +445,8 @@ router.post('/forgot-password', rateLimit(10, 60_000), async (req, res) => {
 
 const resetSchema = z
   .object({
-    token: z.string().min(10),
-    password: z.string().min(8).max(128),
+    token: z.string().min(10, 'Invalid or missing password reset token.'),
+    password: z.string().min(8, 'Password must be at least 8 characters.').max(128),
     confirmPassword: z.string(),
   })
   .refine((d) => d.password === d.confirmPassword, {

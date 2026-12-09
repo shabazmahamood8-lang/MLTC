@@ -253,8 +253,12 @@ router.get('/mentors', requireAuth, requireRoles('super_admin', 'admin'), async 
 router.post('/mentors', requireAuth, requireRoles('super_admin', 'admin'), async (req, res) => {
   try {
     const email = String(req.body.email || '').trim().toLowerCase();
+    const rawPassword = typeof req.body.password === 'string' ? req.body.password : '';
+    if (rawPassword.length > 0 && rawPassword.length < 8) {
+      return res.status(400).json({ error: 'Mentor portal password must be at least 8 characters.' });
+    }
     let userId = req.body.userId ? String(req.body.userId) : undefined;
-    if (!userId && req.body.password) {
+    if (!userId && rawPassword.length >= 8) {
       const existingUser = await db.findOne('users', { email });
       if (existingUser) {
         userId = existingUser._id;
@@ -263,7 +267,7 @@ router.post('/mentors', requireAuth, requireRoles('super_admin', 'admin'), async
           fullName: String(req.body.fullName || '').trim(),
           email,
           phone: String(req.body.phone || '').trim(),
-          passwordHash: hashPassword(String(req.body.password)),
+          passwordHash: hashPassword(rawPassword),
           role: 'mentor',
           emailVerified: true,
           isActive: true,
@@ -294,9 +298,65 @@ router.post('/mentors', requireAuth, requireRoles('super_admin', 'admin'), async
 });
 
 router.patch('/mentors/:id', requireAuth, requireRoles('super_admin', 'admin'), async (req, res) => {
-  const updated = await db.updateById('mentors', req.params.id, req.body);
-  if (!updated) return res.status(404).json({ error: 'Mentor not found.' });
-  res.json({ mentor: updated });
+  try {
+    const mentor = await db.findById('mentors', req.params.id);
+    if (!mentor) return res.status(404).json({ error: 'Mentor not found.' });
+
+    const newPassword = typeof req.body.newPassword === 'string' ? req.body.newPassword : '';
+    const updates: Record<string, unknown> = {};
+    if (typeof req.body.fullName === 'string' && req.body.fullName.trim()) updates.fullName = req.body.fullName.trim();
+    if (typeof req.body.phone === 'string' && req.body.phone.trim()) updates.phone = req.body.phone.trim();
+    if (typeof req.body.designation === 'string') updates.designation = req.body.designation.trim();
+    if (typeof req.body.specialization === 'string') updates.specialization = req.body.specialization.trim();
+    if (typeof req.body.experience === 'string') updates.experience = req.body.experience.trim();
+    if (typeof req.body.education === 'string') updates.education = req.body.education.trim();
+    if (typeof req.body.biography === 'string') updates.biography = req.body.biography.trim();
+    if (Array.isArray(req.body.assignedCourseIds)) updates.assignedCourseIds = req.body.assignedCourseIds;
+    if (req.body.status === 'active' || req.body.status === 'inactive') updates.status = req.body.status;
+
+    if (newPassword.length > 0) {
+      if (newPassword.length < 8) {
+        return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+      }
+      let targetUserId = mentor.userId;
+      if (!targetUserId) {
+        const existingUser = await db.findOne('users', { email: mentor.email.toLowerCase() });
+        if (existingUser) {
+          targetUserId = existingUser._id;
+        } else {
+          const createdUser = await db.create('users', {
+            fullName: mentor.fullName,
+            email: mentor.email.toLowerCase(),
+            phone: mentor.phone,
+            passwordHash: hashPassword(newPassword),
+            role: 'mentor',
+            emailVerified: true,
+            isActive: true,
+            smsConsent: true,
+          });
+          targetUserId = createdUser._id;
+        }
+      }
+      if (targetUserId) {
+        await db.updateById('users', targetUserId, { passwordHash: hashPassword(newPassword), isActive: true });
+        updates.userId = targetUserId;
+        await logAudit({
+          actor: req.user,
+          action: 'ADMIN_RESET_PASSWORD',
+          entityType: 'Mentor',
+          entityId: mentor._id,
+          summary: `Reset portal password for mentor ${mentor.email}.`,
+        });
+      }
+    }
+
+    const updated = Object.keys(updates).length > 0
+      ? await db.updateById('mentors', mentor._id, updates)
+      : mentor;
+    return res.json({ mentor: updated, message: newPassword ? 'Mentor portal password updated.' : 'Mentor updated.' });
+  } catch (err) {
+    return res.status(400).json({ error: safeErrorMessage(err) });
+  }
 });
 
 router.delete('/mentors/:id', requireAuth, requireRoles('super_admin', 'admin'), async (req, res) => {
@@ -367,15 +427,32 @@ router.post('/students', requireAuth, requireRoles('super_admin', 'admin'), asyn
 
 router.patch('/students/:id', requireAuth, requireRoles('super_admin', 'admin'), async (req, res) => {
   const updates: Record<string, unknown> = {};
-  if (req.body.fullName) updates.fullName = req.body.fullName;
-  if (req.body.phone) updates.phone = req.body.phone;
+  if (typeof req.body.fullName === 'string' && req.body.fullName.trim()) updates.fullName = req.body.fullName.trim();
+  if (typeof req.body.phone === 'string' && req.body.phone.trim()) updates.phone = req.body.phone.trim();
   if (typeof req.body.isActive === 'boolean') updates.isActive = req.body.isActive;
   if (typeof req.body.emailVerified === 'boolean') updates.emailVerified = req.body.emailVerified;
   if (typeof req.body.smsConsent === 'boolean') updates.smsConsent = req.body.smsConsent;
 
+  const newPassword = typeof req.body.newPassword === 'string' ? req.body.newPassword : '';
+  if (newPassword.length > 0) {
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+    }
+    updates.passwordHash = hashPassword(newPassword);
+  }
+
   const updated = await db.updateById('users', req.params.id, updates);
   if (!updated) return res.status(404).json({ error: 'Student not found.' });
-  res.json({ student: sanitizeUserForClient(updated) });
+  if (newPassword.length >= 8) {
+    await logAudit({
+      actor: req.user,
+      action: 'ADMIN_RESET_PASSWORD',
+      entityType: 'User',
+      entityId: updated._id,
+      summary: `Admin reset password for student ${updated.email}.`,
+    });
+  }
+  return res.json({ student: sanitizeUserForClient(updated) });
 });
 
 // Installment Plans & Installments view for Admin/Accountant
@@ -551,8 +628,37 @@ router.patch('/users/:id', requireAuth, requireRoles('super_admin'), async (req,
   if (req.params.id === req.user!._id && req.body.isActive === false) {
     return res.status(400).json({ error: 'Cannot deactivate your own Super Admin account.' });
   }
-  const updated = await db.updateById('users', req.params.id, req.body);
-  res.json({ user: updated ? sanitizeUserForClient(updated) : null });
+  const updates: Record<string, unknown> = {};
+  if (typeof req.body.fullName === 'string' && req.body.fullName.trim()) updates.fullName = req.body.fullName.trim();
+  if (typeof req.body.phone === 'string' && req.body.phone.trim()) updates.phone = req.body.phone.trim();
+  if (typeof req.body.isActive === 'boolean') updates.isActive = req.body.isActive;
+  if (typeof req.body.emailVerified === 'boolean') updates.emailVerified = req.body.emailVerified;
+  if (typeof req.body.role === 'string' && ['admin', 'accountant', 'mentor', 'super_admin'].includes(req.body.role)) {
+    if (req.params.id === req.user!._id && req.body.role !== 'super_admin') {
+      return res.status(400).json({ error: 'Cannot demote your own Super Admin role.' });
+    }
+    updates.role = req.body.role;
+  }
+  const newPassword = typeof req.body.newPassword === 'string' ? req.body.newPassword : '';
+  if (newPassword.length > 0) {
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+    }
+    updates.passwordHash = hashPassword(newPassword);
+  }
+
+  const updated = await db.updateById('users', req.params.id, updates);
+  if (!updated) return res.status(404).json({ error: 'User not found.' });
+  if (newPassword.length >= 8) {
+    await logAudit({
+      actor: req.user,
+      action: 'ADMIN_RESET_PASSWORD',
+      entityType: 'User',
+      entityId: updated._id,
+      summary: `Super Admin reset password for ${updated.email}.`,
+    });
+  }
+  return res.json({ user: sanitizeUserForClient(updated) });
 });
 
 // Reports & CSV Export (financial reports restricted to super_admin, admin, accountant)

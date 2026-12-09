@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { apiRequest, formatBDT } from '../../lib/api';
+import { PasswordInput } from '../AuthPages';
 
 const PRESET_COURSE_IMAGES = [
   { label: 'German Language Desk', url: '/src/assets/images/course_german_flagship_1796757813893.jpg' },
@@ -344,6 +345,8 @@ export function AdminStudentsModule() {
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', address: '' });
   const [msg, setMsg] = useState('');
+  const [resetTarget, setResetTarget] = useState<{ id: string; email: string } | null>(null);
+  const [resetPw, setResetPw] = useState('');
 
   const load = useCallback(() => {
     apiRequest<{ students: any[] }>(`/api/admin/students?search=${encodeURIComponent(search)}`).then((r) => setStudents(r.students));
@@ -364,6 +367,20 @@ export function AdminStudentsModule() {
     }
   }
 
+  async function handleResetPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!resetTarget) return;
+    setMsg('');
+    try {
+      await apiRequest(`/api/admin/students/${resetTarget.id}`, { method: 'PATCH', json: { newPassword: resetPw } });
+      setMsg(`Password updated for ${resetTarget.email}.`);
+      setResetTarget(null);
+      setResetPw('');
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Failed to reset password.');
+    }
+  }
+
   return (
     <div className="space-y-6">
       <form onSubmit={handleCreate} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-3">
@@ -372,12 +389,23 @@ export function AdminStudentsModule() {
           <input type="text" required placeholder="Full Name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
           <input type="email" required placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
           <input type="tel" required placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
-          <input type="password" required minLength={8} placeholder="Password (min 8)" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+          <PasswordInput required minLength={8} placeholder="Password (min 8)" value={form.password} onChange={(v) => setForm({ ...form, password: v })} className="py-2" />
           <input type="text" placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
         </div>
-        {msg && <p className="text-xs text-blue-700">{msg}</p>}
+        {msg && <p className="text-xs text-blue-700 dark:text-blue-400">{msg}</p>}
         <button type="submit" className="px-4 py-2 rounded-lg bg-blue-900 text-white text-xs font-medium">Create Student</button>
       </form>
+
+      {resetTarget && (
+        <form onSubmit={handleResetPassword} className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex flex-wrap items-center gap-3">
+          <span className="text-xs font-medium">Set new password for {resetTarget.email}:</span>
+          <div className="w-64">
+            <PasswordInput required minLength={8} placeholder="New password (min 8)" value={resetPw} onChange={setResetPw} className="bg-white dark:bg-slate-900 py-1.5" />
+          </div>
+          <button type="submit" className="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-medium whitespace-nowrap">Save Password</button>
+          <button type="button" onClick={() => { setResetTarget(null); setResetPw(''); }} className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs">Cancel</button>
+        </form>
+      )}
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-4">
         <input type="text" placeholder="Search students by name, email, phone, or ID..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-md px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
@@ -397,12 +425,15 @@ export function AdminStudentsModule() {
                   <td className="p-3 text-xs">{s.emailVerified ? 'Verified' : 'Unverified'}</td>
                   <td className="p-3 text-right font-mono">{formatBDT(s.totalPaid)}</td>
                   <td className="p-3 text-right font-mono">{formatBDT(s.remainingBalance)}</td>
-                  <td className="p-3 text-right space-x-2">
+                  <td className="p-3 text-right space-x-2 whitespace-nowrap">
                     {!s.emailVerified && (
                       <button type="button" onClick={async () => { await apiRequest(`/api/admin/students/${s._id}`, { method: 'PATCH', json: { emailVerified: true } }); void load(); }} className="text-xs text-blue-700 hover:underline">
                         Verify
                       </button>
                     )}
+                    <button type="button" onClick={() => { setResetTarget({ id: s._id, email: s.email }); setResetPw(''); }} className="text-xs text-amber-700 dark:text-amber-400 hover:underline">
+                      Reset Password
+                    </button>
                     <button type="button" onClick={async () => { await apiRequest(`/api/admin/students/${s._id}`, { method: 'PATCH', json: { isActive: !s.isActive } }); void load(); }} className="text-xs text-red-600 hover:underline">
                       {s.isActive ? 'Deactivate' : 'Activate'}
                     </button>
@@ -541,6 +572,8 @@ export function AdminMentorsModule() {
   const [mentors, setMentors] = useState<any[]>([]);
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', designation: 'Senior Language Instructor', specialization: 'German A1-B2', experience: '6 Years', education: 'MA in Germanistics', biography: '' });
   const [msg, setMsg] = useState('');
+  const [resetTarget, setResetTarget] = useState<{ id: string; email: string } | null>(null);
+  const [resetPw, setResetPw] = useState('');
 
   const load = () => apiRequest<{ mentors: any[] }>('/api/admin/mentors').then((r) => setMentors(r.mentors));
   useEffect(() => { void load(); }, []);
@@ -548,6 +581,10 @@ export function AdminMentorsModule() {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setMsg('');
+    if (form.password && form.password.length < 8) {
+      setMsg('Portal login password must be at least 8 characters if provided.');
+      return;
+    }
     try {
       await apiRequest('/api/admin/mentors', { method: 'POST', json: form });
       setForm({ fullName: '', email: '', phone: '', password: '', designation: 'Senior Language Instructor', specialization: '', experience: '', education: '', biography: '' });
@@ -555,6 +592,21 @@ export function AdminMentorsModule() {
       await load();
     } catch (err) {
       setMsg(err instanceof Error ? err.message : 'Failed to add mentor.');
+    }
+  }
+
+  async function handleResetPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!resetTarget) return;
+    setMsg('');
+    try {
+      await apiRequest(`/api/admin/mentors/${resetTarget.id}`, { method: 'PATCH', json: { newPassword: resetPw } });
+      setMsg(`Portal password updated for ${resetTarget.email}.`);
+      setResetTarget(null);
+      setResetPw('');
+      await load();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Failed to update mentor password.');
     }
   }
 
@@ -566,16 +618,27 @@ export function AdminMentorsModule() {
           <input type="text" required placeholder="Full Name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
           <input type="email" required placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
           <input type="tel" required placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
-          <input type="password" placeholder="Portal Login Password (optional)" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+          <PasswordInput minLength={8} placeholder="Portal Login Password (min 8, optional)" value={form.password} onChange={(v) => setForm({ ...form, password: v })} className="py-2" />
           <input type="text" required placeholder="Designation" value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
           <input type="text" required placeholder="Specialization" value={form.specialization} onChange={(e) => setForm({ ...form, specialization: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
           <input type="text" required placeholder="Experience" value={form.experience} onChange={(e) => setForm({ ...form, experience: e.target.value })} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
           <input type="text" required placeholder="Education" value={form.education} onChange={(e) => setForm({ ...form, education: e.target.value })} className="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
         </div>
         <textarea required rows={2} placeholder="Short Biography" value={form.biography} onChange={(e) => setForm({ ...form, biography: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
-        {msg && <p className="text-xs text-blue-700">{msg}</p>}
+        {msg && <p className="text-xs text-blue-700 dark:text-blue-400">{msg}</p>}
         <button type="submit" className="px-4 py-2 rounded-lg bg-blue-900 text-white text-xs font-medium">Add Mentor</button>
       </form>
+
+      {resetTarget && (
+        <form onSubmit={handleResetPassword} className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex flex-wrap items-center gap-3">
+          <span className="text-xs font-medium">Set portal password for mentor {resetTarget.email}:</span>
+          <div className="w-64">
+            <PasswordInput required minLength={8} placeholder="New password (min 8)" value={resetPw} onChange={setResetPw} className="bg-white dark:bg-slate-900 py-1.5" />
+          </div>
+          <button type="submit" className="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-medium whitespace-nowrap">Save Password</button>
+          <button type="button" onClick={() => { setResetTarget(null); setResetPw(''); }} className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs">Cancel</button>
+        </form>
+      )}
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800">
         {mentors.map((m) => (
@@ -584,7 +647,12 @@ export function AdminMentorsModule() {
               <p className="font-semibold">{m.fullName} — <span className="text-xs text-slate-500">{m.designation}</span></p>
               <p className="text-xs text-slate-500">{m.specialization} · {m.email} · {m.phone}</p>
             </div>
-            <button type="button" onClick={async () => { await apiRequest(`/api/admin/mentors/${m._id}`, { method: 'DELETE' }); void load(); }} className="text-xs text-red-600 hover:underline">Delete</button>
+            <div className="flex items-center gap-3 shrink-0">
+              <button type="button" onClick={() => { setResetTarget({ id: m._id, email: m.email }); setResetPw(''); }} className="text-xs text-amber-700 dark:text-amber-400 hover:underline">
+                {m.userId ? 'Reset Password' : 'Enable Portal Login'}
+              </button>
+              <button type="button" onClick={async () => { await apiRequest(`/api/admin/mentors/${m._id}`, { method: 'DELETE' }); void load(); }} className="text-xs text-red-600 hover:underline">Delete</button>
+            </div>
           </div>
         ))}
       </div>
