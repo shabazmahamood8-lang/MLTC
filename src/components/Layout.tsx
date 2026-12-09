@@ -153,62 +153,86 @@ export function PublicLayout({
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400">
+      <footer className="border-t-2 border-amber-500/70 bg-blue-950 text-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-2 space-y-3">
             <div className="flex items-center gap-3">
               <BrandMark src={settings?.logoUrl} className="w-10 h-10" />
-              <span className="font-display font-bold text-base text-slate-900 dark:text-white">
+              <span className="font-display font-bold text-base text-white">
                 {settings?.instituteName || 'Mission Language Training Center'}
               </span>
             </div>
-            <p className="text-sm max-w-md leading-relaxed">
+            <p className="text-sm text-slate-300 max-w-md leading-relaxed">
               {settings?.footerText ||
                 'Mission Language Training Center, Chittagong, Bangladesh. Structured language education, online testing, and transparent student accounts.'}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-300">
               {settings?.address || '4th Floor, SMS City Complex, Gulzar More, Chawkbazar, Chattogram, Bangladesh.'} ·{' '}
-              {settings?.phone || '01782-804921'} · {settings?.email || 'admissions@missionltc.edu.bd'}
+              <span className="text-amber-300 font-mono">{settings?.phone || '01782-804921'}</span> ·{' '}
+              {settings?.email || 'admissions@missionltc.edu.bd'}
             </p>
+            {settings?.facebookUrl && (
+              <div>
+                <a
+                  href={settings.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block text-xs font-medium text-amber-400 hover:text-amber-300 underline underline-offset-4 transition-colors"
+                >
+                  Official Facebook Page
+                </a>
+              </div>
+            )}
           </div>
 
           <div>
-            <h4 className="font-display font-semibold text-sm text-slate-900 dark:text-white mb-3">Programs & Directory</h4>
-            <ul className="space-y-2 text-sm">
-              <li><Link to="/courses" className="hover:text-slate-900 dark:hover:text-white">All Courses</Link></li>
-              <li><Link to="/mentors" className="hover:text-slate-900 dark:hover:text-white">Our Mentors</Link></li>
-              <li><Link to="/success-stories" className="hover:text-slate-900 dark:hover:text-white">Success Stories</Link></li>
-              <li><Link to="/contact" className="hover:text-slate-900 dark:hover:text-white">Contact Campus</Link></li>
+            <h4 className="font-display font-semibold text-sm text-amber-400 mb-3">Programs &amp; Directory</h4>
+            <ul className="space-y-2 text-sm text-slate-300">
+              <li><Link to="/courses" className="hover:text-white transition-colors">All Courses</Link></li>
+              <li><Link to="/mentors" className="hover:text-white transition-colors">Our Mentors</Link></li>
+              <li><Link to="/success-stories" className="hover:text-white transition-colors">Success Stories</Link></li>
+              <li><Link to="/contact" className="hover:text-white transition-colors">Contact Campus</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="font-display font-semibold text-sm text-slate-900 dark:text-white mb-3">Student & Staff Portal</h4>
-            <ul className="space-y-2 text-sm">
-              <li><Link to="/login" className="hover:text-slate-900 dark:hover:text-white">Sign In</Link></li>
-              <li><Link to="/register" className="hover:text-slate-900 dark:hover:text-white">Student Registration</Link></li>
-              {user && <li><Link to={dashboardPath} className="hover:text-slate-900 dark:hover:text-white">My Dashboard</Link></li>}
+            <h4 className="font-display font-semibold text-sm text-amber-400 mb-3">Student &amp; Staff Portal</h4>
+            <ul className="space-y-2 text-sm text-slate-300">
+              <li><Link to="/login" className="hover:text-white transition-colors">Sign In</Link></li>
+              <li><Link to="/register" className="hover:text-white transition-colors">Student Registration</Link></li>
+              {user && <li><Link to={dashboardPath} className="hover:text-white transition-colors">My Dashboard</Link></li>}
               <li>
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white pt-1"
+                  className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white pt-1 transition-colors"
                 >
-                  {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                  {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-amber-400" />}
                   <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
                 </button>
               </li>
             </ul>
           </div>
         </div>
-        <div className="border-t border-slate-200 dark:border-slate-800 py-4 px-4 sm:px-6 text-xs text-slate-500 dark:text-slate-400">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>© {new Date().getFullYear()} {settings?.instituteName || 'Mission Language Training Center'}. Chittagong, Bangladesh.</span>
-            {settings?.facebookUrl && (
-              <a href={settings.facebookUrl} target="_blank" rel="noreferrer" className="hover:underline">
-                Official Facebook Page
+
+        <div className="border-t border-blue-900 bg-slate-950/40 py-4 px-4 sm:px-6 text-xs text-slate-300">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2 text-center md:text-left">
+            <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
+              <span className="text-white">© 2026 Mission Language Training Center. All Rights Reserved.</span>
+              <span className="hidden sm:inline text-amber-500/60">•</span>
+              <span className="text-slate-300">Chittagong, Bangladesh.</span>
+            </div>
+            <p className="text-slate-300">
+              Designed &amp; Developed by{' '}
+              <a
+                href="https://www.facebook.com/Shabazmahamood79/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-amber-400 hover:text-amber-300 underline decoration-amber-400/50 underline-offset-4 transition-colors"
+              >
+                Shabaz Mahamood
               </a>
-            )}
+            </p>
           </div>
         </div>
       </footer>
