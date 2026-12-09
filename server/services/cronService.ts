@@ -3,7 +3,7 @@ import { db } from '../db/store.ts';
 import { retryFailedSmsQueue, queueSmsNotification } from './smsService.ts';
 import { sendEmail } from './emailService.ts';
 
-async function runMaintenanceJobs() {
+export async function runMaintenanceJobs() {
   const nowIso = new Date().toISOString();
   const today = nowIso.slice(0, 10);
 

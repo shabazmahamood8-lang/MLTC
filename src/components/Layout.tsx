@@ -13,13 +13,16 @@ export interface SiteSettingsSummary {
   footerText?: string;
 }
 
-export function BrandMark() {
+export const DEFAULT_LOGO_URL = '/assets/aistudio/a31ae3f8-e7a8-431d-948e-11b4b31a4036_81634cdd.png';
+
+export function BrandMark({ src, className = 'w-10 h-10' }: { src?: string; className?: string }) {
   return (
-    <svg viewBox="0 0 36 36" className="w-8 h-8 shrink-0 text-blue-900 dark:text-blue-400" fill="none" aria-hidden="true">
-      <rect x="2" y="2" width="32" height="32" rx="8" stroke="currentColor" strokeWidth="2" />
-      <path d="M9 24V12l9 5 9-5v12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M18 17v9" stroke="#D97706" strokeWidth="2" strokeLinecap="round" />
-    </svg>
+    <img
+      src={src || DEFAULT_LOGO_URL}
+      alt="Mission Language Training Center Logo"
+      referrerPolicy="no-referrer"
+      className={`${className} rounded-full bg-white object-contain ring-1 ring-slate-200 dark:ring-slate-700 shrink-0`}
+    />
   );
 }
 
@@ -69,12 +72,8 @@ export function PublicLayout({
       <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
-          <Link to="/" className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-700 rounded">
-            {settings?.logoUrl ? (
-              <img src={settings.logoUrl} alt="Institute Logo" referrerPolicy="no-referrer" className="w-8 h-8 rounded object-cover" />
-            ) : (
-              <BrandMark />
-            )}
+          <Link to="/" className="flex items-center gap-3 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-700 rounded">
+            <BrandMark src={settings?.logoUrl} className="w-10 h-10" />
             <span className="font-display font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
               {settings?.instituteName || 'Mission Language Training Center'}
             </span>
@@ -157,8 +156,8 @@ export function PublicLayout({
       <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-2 space-y-3">
-            <div className="flex items-center gap-2.5">
-              <BrandMark />
+            <div className="flex items-center gap-3">
+              <BrandMark src={settings?.logoUrl} className="w-10 h-10" />
               <span className="font-display font-bold text-base text-slate-900 dark:text-white">
                 {settings?.instituteName || 'Mission Language Training Center'}
               </span>
@@ -168,8 +167,8 @@ export function PublicLayout({
                 'Mission Language Training Center, Chittagong, Bangladesh. Structured language education, online testing, and transparent student accounts.'}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {settings?.address || 'Chittagong, Bangladesh'} · {settings?.phone || '+880 1800-000000'} ·{' '}
-              {settings?.email || 'admissions@missionltc.edu.bd'}
+              {settings?.address || '4th Floor, SMS City Complex, Gulzar More, Chawkbazar, Chattogram, Bangladesh.'} ·{' '}
+              {settings?.phone || '01782-804921'} · {settings?.email || 'admissions@missionltc.edu.bd'}
             </p>
           </div>
 

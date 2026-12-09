@@ -1,63 +1,17 @@
 import 'dotenv/config';
 import express from 'express';
-import cookieParser from 'cookie-parser';
-import helmet from 'helmet';
 import path from 'path';
 import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
-import { connectDatabase } from './server/db/store.ts';
-import { ensureBaselineConfiguration } from './server/db/bootstrap.ts';
-import { sanitizeMiddleware, csrfOriginGuard } from './server/middleware/security.ts';
-import { authenticateOptional } from './server/middleware/auth.ts';
+import { createApiApp, ensureAppReady } from './server/app.ts';
 import { startScheduledJobs } from './server/services/cronService.ts';
 
-import authRoutes from './server/routes/auth.ts';
-import publicRoutes from './server/routes/public.ts';
-import enrollmentRoutes from './server/routes/enrollments.ts';
-import paymentRoutes from './server/routes/payments.ts';
-import attendanceRoutes from './server/routes/attendance.ts';
-import examRoutes from './server/routes/exams.ts';
-import adminRoutes from './server/routes/admin.ts';
-import mentorRoutes from './server/routes/mentor.ts';
-
 async function startServer() {
-  const dbInfo = await connectDatabase();
-  await ensureBaselineConfiguration();
+  await ensureAppReady();
   startScheduledJobs();
 
-  const app = express();
+  const app = createApiApp();
   const PORT = Number(process.env.PORT || 3000);
-
-  app.set('trust proxy', 1);
-
-  app.use(
-    helmet({
-      contentSecurityPolicy: false,
-      frameguard: false,
-      crossOriginEmbedderPolicy: false,
-    })
-  );
-
-  app.use(express.json({ limit: '2mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '2mb' }));
-  app.use(cookieParser());
-  app.use(sanitizeMiddleware);
-
-  app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', databaseMode: dbInfo.mode });
-  });
-
-  app.use('/api', csrfOriginGuard);
-  app.use('/api', authenticateOptional);
-
-  app.use('/api/auth', authRoutes);
-  app.use('/api/public', publicRoutes);
-  app.use('/api/enrollments', enrollmentRoutes);
-  app.use('/api/payments', paymentRoutes);
-  app.use('/api/attendance', attendanceRoutes);
-  app.use('/api/exams', examRoutes);
-  app.use('/api/admin', adminRoutes);
-  app.use('/api/mentor', mentorRoutes);
 
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(process.cwd(), 'dist');

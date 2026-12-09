@@ -189,7 +189,7 @@ export function ContactPage() {
           <div className="space-y-3 text-sm pt-2">
             <div className="flex items-start gap-3">
               <MapPin className="w-4 h-4 text-blue-900 dark:text-blue-400 mt-0.5 shrink-0" />
-              <span>{settings?.address || 'GEC Circle, Chittagong, Bangladesh'}</span>
+              <span>{settings?.address || '4th Floor, SMS City Complex, Gulzar More, Chawkbazar, Chattogram, Bangladesh.'}</span>
             </div>
             <div className="flex items-center gap-3">
               <Phone className="w-4 h-4 text-blue-900 dark:text-blue-400 shrink-0" />

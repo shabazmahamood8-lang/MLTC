@@ -34,7 +34,7 @@ export async function ensureBaselineConfiguration(): Promise<void> {
       singletonKey: 'primary',
       instituteName: 'Mission Language Training Center',
       tagline: 'Structured International Language Education in Chittagong',
-      logoUrl: '',
+      logoUrl: '/assets/aistudio/a31ae3f8-e7a8-431d-948e-11b4b31a4036_81634cdd.png',
       heroTitle: 'Master Global Languages With Verified Academic Rigor',
       heroSubtitle:
         'Mission Language Training Center in Chittagong prepares learners for Germany, South Korea, Japan, and global English certifications through structured cohorts, live assessments, and transparent progress tracking.',
@@ -60,11 +60,11 @@ export async function ensureBaselineConfiguration(): Promise<void> {
           description: 'Pay via SSLCommerz, bKash, or Bangla QR with automated digital receipts and real-time installment balances.',
         },
       ],
-      phone: '+880 1800-000000',
+      phone: '01782-804921',
       email: 'admissions@missionltc.edu.bd',
-      address: 'GEC Circle, Nasirabad, Chattogram 4000, Bangladesh',
-      googleMapsUrl: 'https://maps.google.com/?q=GEC+Circle+Chittagong+Bangladesh',
-      facebookUrl: 'https://facebook.com',
+      address: '4th Floor, SMS City Complex, Gulzar More, Chawkbazar, Chattogram, Bangladesh.',
+      googleMapsUrl: 'https://maps.google.com/?q=Mission+Language+Chittagong+Bangladesh',
+      facebookUrl: 'https://www.facebook.com/MissionLanguageChittagong',
       youtubeUrl: '',
       linkedinUrl: '',
       footerText: 'Mission Language Training Center, Chittagong. All academic records and fee receipts are digitally verified.',
@@ -80,6 +80,26 @@ export async function ensureBaselineConfiguration(): Promise<void> {
       gracePeriodDays: 5,
       lateFeeAmount: 500,
     });
+  } else {
+    const patch: Record<string, unknown> = {};
+    if (!existingSettings.logoUrl) {
+      patch.logoUrl = '/assets/aistudio/a31ae3f8-e7a8-431d-948e-11b4b31a4036_81634cdd.png';
+    }
+    if (!existingSettings.phone || existingSettings.phone === '+880 1800-000000') {
+      patch.phone = '01782-804921';
+    }
+    if (!existingSettings.address || existingSettings.address === 'GEC Circle, Nasirabad, Chattogram 4000, Bangladesh') {
+      patch.address = '4th Floor, SMS City Complex, Gulzar More, Chawkbazar, Chattogram, Bangladesh.';
+    }
+    if (!existingSettings.googleMapsUrl || existingSettings.googleMapsUrl === 'https://maps.google.com/?q=GEC+Circle+Chittagong+Bangladesh') {
+      patch.googleMapsUrl = 'https://maps.google.com/?q=Mission+Language+Chittagong+Bangladesh';
+    }
+    if (!existingSettings.facebookUrl || existingSettings.facebookUrl === 'https://facebook.com') {
+      patch.facebookUrl = 'https://www.facebook.com/MissionLanguageChittagong';
+    }
+    if (Object.keys(patch).length > 0) {
+      await db.updateById('websiteSettings', existingSettings._id, patch);
+    }
   }
 
   const categoryCount = await db.count('courseCategories');

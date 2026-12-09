@@ -64,7 +64,9 @@ export type CollectionMap = {
 
 export type CollectionName = keyof CollectionMap;
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'mltc_data')
+  : path.resolve(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'mltc_db.json');
 
 type RawStore = { [K in CollectionName]: CollectionMap[K][] };
@@ -139,6 +141,10 @@ function persistLocalStore() {
 export async function connectDatabase(): Promise<{ mode: 'mongodb' | 'local_document_store' }> {
   const uri = process.env.MONGODB_URI?.trim();
   if (uri) {
+    if (mongoose.connection.readyState === 1) {
+      useMongoose = true;
+      return { mode: 'mongodb' };
+    }
     await mongoose.connect(uri);
     useMongoose = true;
     console.log('Connected to MongoDB via Mongoose.');
@@ -146,7 +152,7 @@ export async function connectDatabase(): Promise<{ mode: 'mongodb' | 'local_docu
   }
   loadLocalStore();
   useMongoose = false;
-  console.log('MONGODB_URI not configured; running persistent local document store in ./data/mltc_db.json.');
+  console.log(`MONGODB_URI not configured; running persistent local document store in ${DATA_FILE}.`);
   return { mode: 'local_document_store' };
 }
 

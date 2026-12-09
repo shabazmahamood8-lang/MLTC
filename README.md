@@ -33,6 +33,17 @@ Full-stack dynamic educational platform and institute management system for **Mi
    npm start
    ```
 
+## Deploying to Vercel
+
+`vercel.json` and `api/index.ts` are configured to deploy the Vite SPA (`dist/`) and the Express `/api/*` backend together on Vercel:
+1. Push this repository to GitHub (or import the project directory into Vercel) or run `npx vercel --prod` locally.
+2. Add the required Environment Variables in Vercel Project Settings:
+   - `MONGODB_URI` (required for persistent storage on Vercel — serverless `/tmp` is ephemeral)
+   - `AUTH_SECRET` (random 32+ character signing key so user sessions stay valid across serverless cold starts)
+   - `CRON_SECRET` (optional bearer secret for the daily `/api/cron/run` job configured in `vercel.json`)
+   - `APP_URL` (your production Vercel domain, e.g. `https://your-project.vercel.app`)
+   - Plus optional `SMTP_*`, `SSLCOMMERZ_*`, `BKASH_*`, and `SMS_*` keys from `.env.example`.
+
 ## First-Run Super Admin Setup
 
 No hardcoded admin credentials or fake seed records are created automatically.

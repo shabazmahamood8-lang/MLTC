@@ -18,12 +18,14 @@ const router = Router();
 
 function getBaseUrl(req: { headers: Record<string, unknown>; protocol: string }) {
   if (process.env.APP_URL?.trim()) return process.env.APP_URL.trim().replace(/\/$/, '');
+  if (process.env.VERCEL_URL?.trim()) return `https://${process.env.VERCEL_URL.trim().replace(/\/$/, '')}`;
   const host = (req.headers['x-forwarded-host'] as string) || (req.headers.host as string) || 'localhost:3000';
   const proto = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'http';
   return `${proto}://${host}`;
 }
 
 function isHttpsRequest(req: import('express').Request): boolean {
+  if (process.env.VERCEL) return true;
   const protoHeader = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
   const isLocalHost = host.startsWith('localhost') || host.startsWith('127.0.0.1');
