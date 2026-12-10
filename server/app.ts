@@ -16,6 +16,7 @@ import paymentRoutes from './routes/payments.ts';
 import attendanceRoutes from './routes/attendance.ts';
 import examRoutes from './routes/exams.ts';
 import adminRoutes from './routes/admin.ts';
+import adminImmigrationRoutes from './routes/adminImmigration.ts';
 import mentorRoutes from './routes/mentor.ts';
 
 let readyPromise: Promise<{ mode: 'mongodb' | 'local_document_store' }> | null = null;
@@ -83,6 +84,7 @@ export function createApiApp() {
   app.use('/api/payments', paymentRoutes);
   app.use('/api/attendance', attendanceRoutes);
   app.use('/api/exams', examRoutes);
+  app.use('/api/admin/immigration', adminImmigrationRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/mentor', mentorRoutes);
 

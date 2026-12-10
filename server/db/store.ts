@@ -26,6 +26,13 @@ import type {
   ReviewDoc,
   SuccessStoryDoc,
   ContactMessageDoc,
+  InquiryNoteDoc,
+  ImmigrationSettingsDoc,
+  StudyDestinationDoc,
+  ImmigrationServiceDoc,
+  ImmigrationSuccessStoryDoc,
+  ImmigrationWhyChooseDoc,
+  MediaAssetDoc,
   WebsiteSettingsDoc,
   SMSLogDoc,
   EmailLogDoc,
@@ -56,6 +63,13 @@ export type CollectionMap = {
   reviews: ReviewDoc;
   successStories: SuccessStoryDoc;
   contactMessages: ContactMessageDoc;
+  inquiryNotes: InquiryNoteDoc;
+  immigrationSettings: ImmigrationSettingsDoc;
+  studyDestinations: StudyDestinationDoc;
+  immigrationServices: ImmigrationServiceDoc;
+  immigrationSuccessStories: ImmigrationSuccessStoryDoc;
+  immigrationWhyChooseItems: ImmigrationWhyChooseDoc;
+  mediaAssets: MediaAssetDoc;
   websiteSettings: WebsiteSettingsDoc;
   smsLogs: SMSLogDoc;
   emailLogs: EmailLogDoc;
@@ -95,6 +109,13 @@ function createEmptyStore(): RawStore {
     reviews: [],
     successStories: [],
     contactMessages: [],
+    inquiryNotes: [],
+    immigrationSettings: [],
+    studyDestinations: [],
+    immigrationServices: [],
+    immigrationSuccessStories: [],
+    immigrationWhyChooseItems: [],
+    mediaAssets: [],
     websiteSettings: [],
     smsLogs: [],
     emailLogs: [],
@@ -322,6 +343,16 @@ function enforceLocalUniqueConstraints<K extends CollectionName>(
     const l = doc as SMSLogDoc;
     if (others.some((o) => (o as SMSLogDoc).idempotencyKey === l.idempotencyKey)) {
       throw Object.assign(new Error('Duplicate SMS idempotency key.'), { code: 11000 });
+    }
+  } else if (collection === 'studyDestinations') {
+    const d = doc as StudyDestinationDoc;
+    if (others.some((o) => (o as StudyDestinationDoc).slug.toLowerCase() === d.slug.toLowerCase())) {
+      throw Object.assign(new Error('A study destination with this slug already exists.'), { code: 11000 });
+    }
+  } else if (collection === 'immigrationServices') {
+    const s = doc as ImmigrationServiceDoc;
+    if (others.some((o) => (o as ImmigrationServiceDoc).slug.toLowerCase() === s.slug.toLowerCase())) {
+      throw Object.assign(new Error('An immigration service with this slug already exists.'), { code: 11000 });
     }
   }
 }

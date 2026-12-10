@@ -1,4 +1,5 @@
 import { db } from './store.ts';
+import { ensureImmigrationBaseline } from './immigrationSeed.ts';
 
 const DEFAULT_CATEGORIES = [
   {
@@ -108,4 +109,6 @@ export async function ensureBaselineConfiguration(): Promise<void> {
       await db.create('courseCategories', cat);
     }
   }
+
+  await ensureImmigrationBaseline();
 }

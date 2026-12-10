@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { apiRequest } from '../lib/api';
 
 export const WHATSAPP_NUMBER_RAW = '+8801782804921';
 export const WHATSAPP_NUMBER_DIGITS = '8801782804921';
@@ -6,25 +7,52 @@ export const WHATSAPP_DIRECT_LINK = 'https://wa.me/8801782804921';
 export const WHATSAPP_DEFAULT_MESSAGE =
   'Hello Mission Language Training Center, I would like to know more about your courses and services.';
 
+export interface WhatsAppPublicConfig {
+  whatsappNumber: string;
+  whatsappDefaultMessage: string;
+  whatsappVisible: boolean;
+  whatsappTooltip: string;
+  whatsappPosition: 'bottom-right' | 'bottom-left';
+}
+
+export function normalizeWhatsAppDigits(rawNumber?: string): string {
+  const digits = String(rawNumber || WHATSAPP_NUMBER_RAW).replace(/[^\d]/g, '');
+  if (!digits) return WHATSAPP_NUMBER_DIGITS;
+  if (digits.startsWith('01') && digits.length === 11) {
+    return `88${digits}`;
+  }
+  return digits;
+}
+
 export function isMobileClient(): boolean {
   if (typeof navigator === 'undefined') return false;
   return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 }
 
-export function buildWhatsAppUrl(message: string = WHATSAPP_DEFAULT_MESSAGE, preferWebOnDesktop = true): string {
+export function buildWhatsAppUrl(
+  message: string = WHATSAPP_DEFAULT_MESSAGE,
+  preferWebOnDesktop = true,
+  phoneNumber: string = WHATSAPP_NUMBER_RAW
+): string {
+  const digits = normalizeWhatsAppDigits(phoneNumber);
   const encodedText = encodeURIComponent(message);
   if (preferWebOnDesktop && typeof window !== 'undefined' && !isMobileClient()) {
-    return `https://web.whatsapp.com/send?phone=${WHATSAPP_NUMBER_DIGITS}&text=${encodedText}`;
+    return `https://web.whatsapp.com/send?phone=${digits}&text=${encodedText}`;
   }
-  return `${WHATSAPP_DIRECT_LINK}?text=${encodedText}`;
+  return `https://wa.me/${digits}?text=${encodedText}`;
 }
 
-export function useWhatsAppHref(message: string = WHATSAPP_DEFAULT_MESSAGE): string {
-  const [href, setHref] = useState<string>(() => `${WHATSAPP_DIRECT_LINK}?text=${encodeURIComponent(message)}`);
+export function useWhatsAppHref(
+  message: string = WHATSAPP_DEFAULT_MESSAGE,
+  phoneNumber: string = WHATSAPP_NUMBER_RAW
+): string {
+  const [href, setHref] = useState<string>(
+    () => `https://wa.me/${normalizeWhatsAppDigits(phoneNumber)}?text=${encodeURIComponent(message)}`
+  );
 
   useEffect(() => {
-    setHref(buildWhatsAppUrl(message, true));
-  }, [message]);
+    setHref(buildWhatsAppUrl(message, true, phoneNumber));
+  }, [message, phoneNumber]);
 
   return href;
 }
@@ -50,13 +78,15 @@ export function WhatsAppIcon({ className = 'w-6 h-6' }: { className?: string }) 
 export function WhatsAppActionLink({
   label = 'Chat on WhatsApp',
   message = WHATSAPP_DEFAULT_MESSAGE,
+  phoneNumber = WHATSAPP_NUMBER_RAW,
   className = '',
 }: {
   label?: string;
   message?: string;
+  phoneNumber?: string;
   className?: string;
 }) {
-  const href = useWhatsAppHref(message);
+  const href = useWhatsAppHref(message, phoneNumber);
 
   return (
     <a
@@ -75,27 +105,76 @@ export function WhatsAppActionLink({
 }
 
 export function FloatingWhatsAppButton({
-  message = WHATSAPP_DEFAULT_MESSAGE,
+  message,
 }: {
   message?: string;
 }) {
-  const href = useWhatsAppHref(message);
+  const [config, setConfig] = useState<WhatsAppPublicConfig>({
+    whatsappNumber: WHATSAPP_NUMBER_RAW,
+    whatsappDefaultMessage: message || WHATSAPP_DEFAULT_MESSAGE,
+    whatsappVisible: true,
+    whatsappTooltip: 'Chat with us on WhatsApp',
+    whatsappPosition: 'bottom-right',
+  });
+
+  useEffect(() => {
+    let active = true;
+    const loadConfig = () => {
+      apiRequest<WhatsAppPublicConfig>('/api/public/whatsapp-config')
+        .then((res) => {
+          if (active && res) {
+            setConfig({
+              whatsappNumber: res.whatsappNumber || WHATSAPP_NUMBER_RAW,
+              whatsappDefaultMessage: message || res.whatsappDefaultMessage || WHATSAPP_DEFAULT_MESSAGE,
+              whatsappVisible: res.whatsappVisible ?? true,
+              whatsappTooltip: res.whatsappTooltip || 'Chat with us on WhatsApp',
+              whatsappPosition: res.whatsappPosition === 'bottom-left' ? 'bottom-left' : 'bottom-right',
+            });
+          }
+        })
+        .catch(() => {
+          // Keep safe default WhatsApp config on transient network failure
+        });
+    };
+
+    loadConfig();
+    window.addEventListener('mltc:whatsapp-updated', loadConfig);
+    return () => {
+      active = false;
+      window.removeEventListener('mltc:whatsapp-updated', loadConfig);
+    };
+  }, [message]);
+
+  const href = useWhatsAppHref(config.whatsappDefaultMessage, config.whatsappNumber);
+  const directUrl = `https://wa.me/${normalizeWhatsAppDigits(config.whatsappNumber)}`;
+
+  if (!config.whatsappVisible) {
+    return null;
+  }
+
+  const isLeft = config.whatsappPosition === 'bottom-left';
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 group flex items-center gap-3 print:hidden">
+    <div
+      className={`fixed bottom-4 sm:bottom-6 ${
+        isLeft ? 'left-4 sm:left-6 flex-row-reverse' : 'right-4 sm:right-6'
+      } z-40 group flex items-center gap-3 print:hidden`}
+    >
       <div
         role="tooltip"
-        className="hidden sm:block px-3.5 py-2 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-medium whitespace-nowrap shadow-lg opacity-0 translate-x-2 pointer-events-none group-hover:opacity-100 group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:translate-x-0 transition-all duration-200 border border-slate-800 dark:border-slate-200"
+        className={`hidden sm:block px-3.5 py-2 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-medium whitespace-nowrap shadow-lg opacity-0 ${
+          isLeft ? '-translate-x-2' : 'translate-x-2'
+        } pointer-events-none group-hover:opacity-100 group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:translate-x-0 transition-all duration-200 border border-slate-800 dark:border-slate-200`}
       >
-        Chat with us on WhatsApp
+        {config.whatsappTooltip}
       </div>
       <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Chat with us on WhatsApp"
-        title="Chat with us on WhatsApp"
-        data-wa-direct={WHATSAPP_DIRECT_LINK}
+        aria-label={config.whatsappTooltip}
+        title={config.whatsappTooltip}
+        data-wa-direct={directUrl}
         className="animate-whatsapp-float w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-white flex items-center justify-center shadow-lg shadow-emerald-950/25 ring-2 ring-white/90 dark:ring-slate-900 transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
       >
         <WhatsAppIcon className="w-6 h-6 sm:w-7 sm:h-7" />

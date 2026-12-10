@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   BookOpen,
@@ -17,6 +17,7 @@ import {
   MessageSquare,
   Sparkles,
   Globe,
+  PlaneTakeoff,
   Mail,
   Smartphone,
   Inbox,
@@ -55,11 +56,15 @@ import {
   AdminUsersModule,
   AdminAuditLogsModule,
 } from './admin/AdminSystemModules';
+import { AdminGlobalImmigrationWorkspace } from './admin/immigration/ImmigrationWorkspace';
 
 export default function AdminDashboard() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const [tab, setTab] = useState('dashboard');
+  const location = useLocation();
+  const [tab, setTab] = useState(() =>
+    location.pathname.includes('/admin/global-immigration') ? 'global-immigration' : 'dashboard'
+  );
 
   useEffect(() => {
     if (!loading && (!user || !['super_admin', 'admin', 'accountant'].includes(user.role))) {
@@ -86,6 +91,7 @@ export default function AdminDashboard() {
     { id: 'reviews', label: 'Review Management', icon: <MessageSquare className="w-4 h-4" /> },
     { id: 'stories', label: 'Success Story Management', icon: <Sparkles className="w-4 h-4" /> },
     { id: 'cms', label: 'Website Content Management', icon: <Globe className="w-4 h-4" /> },
+    { id: 'global-immigration', label: 'Global Immigration', icon: <PlaneTakeoff className="w-4 h-4" /> },
     { id: 'contacts', label: 'Contact Messages', icon: <Inbox className="w-4 h-4" /> },
     { id: 'sms', label: 'SMS Management', icon: <Smartphone className="w-4 h-4" /> },
     { id: 'email', label: 'Email Management', icon: <Mail className="w-4 h-4" /> },
@@ -117,6 +123,7 @@ export default function AdminDashboard() {
       {tab === 'reviews' && <AdminReviewsModule />}
       {tab === 'stories' && <AdminSuccessStoriesModule />}
       {tab === 'cms' && <AdminCMSModule mode="cms" />}
+      {tab === 'global-immigration' && <AdminGlobalImmigrationWorkspace />}
       {tab === 'contacts' && <AdminContactMessagesModule />}
       {tab === 'sms' && <AdminSmsModule />}
       {tab === 'email' && <AdminEmailLogsModule />}

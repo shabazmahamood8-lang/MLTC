@@ -296,6 +296,15 @@ export interface SuccessStoryDoc extends BaseDocument {
   featured: boolean;
 }
 
+export type ImmigrationInquiryStatus =
+  | 'New'
+  | 'Contacted'
+  | 'Processing'
+  | 'Document Required'
+  | 'Approved'
+  | 'Rejected'
+  | 'Completed';
+
 export interface ContactMessageDoc extends BaseDocument {
   name: string;
   email: string;
@@ -304,6 +313,121 @@ export interface ContactMessageDoc extends BaseDocument {
   message: string;
   status: 'new' | 'read' | 'replied' | 'archived';
   adminNotes?: string;
+  inquiryType?: 'general' | 'global_immigration';
+  preferredCountry?: string;
+  preferredProgram?: string;
+  serviceInterest?: string;
+  immigrationStatus?: ImmigrationInquiryStatus;
+  sourcePage?: string;
+}
+
+export interface InquiryNoteDoc extends BaseDocument {
+  inquiryId: string;
+  authorId: string;
+  authorName: string;
+  note: string;
+}
+
+export interface ImmigrationSettingsDoc extends BaseDocument {
+  singletonKey: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroDescription: string;
+  heroImageUrl: string;
+  heroPrimaryCtaText: string;
+  heroPrimaryCtaUrl: string;
+  heroSecondaryCtaText: string;
+  heroSecondaryCtaUrl: string;
+  heroVisible: boolean;
+  worldSuccessTitle: string;
+  worldSuccessSubtitle: string;
+  worldSuccessDescription: string;
+  worldSuccessImageUrl: string;
+  worldSuccessCtaText: string;
+  worldSuccessCtaUrl: string;
+  worldSuccessVisible: boolean;
+  whyChooseTitle: string;
+  whyChooseSubtitle: string;
+  whyChooseVisible: boolean;
+  consultationTitle: string;
+  consultationDescription: string;
+  consultationWhatsappNumber: string;
+  consultationPhone: string;
+  consultationEmail: string;
+  consultationAddress: string;
+  consultationCtaText: string;
+  consultationCtaUrl: string;
+  consultationVisible: boolean;
+  whatsappNumber: string;
+  whatsappDefaultMessage: string;
+  whatsappVisible: boolean;
+  whatsappTooltip: string;
+  whatsappPosition: 'bottom-right' | 'bottom-left';
+  seoTitle: string;
+  seoDescription: string;
+  seoKeywords: string;
+  ogImageUrl: string;
+  canonicalUrl: string;
+  robotsIndex: boolean;
+  updatedBy?: string;
+}
+
+export interface StudyDestinationDoc extends BaseDocument {
+  countryName: string;
+  slug: string;
+  headline: string;
+  imageUrl: string;
+  flagUrl?: string;
+  summary: string;
+  degreeFocus: string;
+  languageFocus: string;
+  studyOpportunities: string[];
+  requirements: string[];
+  benefits: string[];
+  topics: { title: string; description: string }[];
+  ctaText: string;
+  ctaUrl: string;
+  displayOrder: number;
+  status: 'published' | 'draft';
+}
+
+export interface ImmigrationServiceDoc extends BaseDocument {
+  title: string;
+  slug: string;
+  shortDescription: string;
+  detailedInfo: string;
+  iconName: string;
+  imageUrl?: string;
+  displayOrder: number;
+  status: 'published' | 'draft';
+}
+
+export interface ImmigrationSuccessStoryDoc extends BaseDocument {
+  studentName: string;
+  destinationCountry: string;
+  programTitle: string;
+  description: string;
+  testimonial: string;
+  studentPhotoUrl?: string;
+  displayOrder: number;
+  featured: boolean;
+  status: 'published' | 'draft';
+}
+
+export interface ImmigrationWhyChooseDoc extends BaseDocument {
+  title: string;
+  description: string;
+  iconName: string;
+  displayOrder: number;
+  status: 'published' | 'draft';
+}
+
+export interface MediaAssetDoc extends BaseDocument {
+  filename: string;
+  mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
+  sizeBytes: number;
+  base64Data: string;
+  uploadedBy: string;
 }
 
 export interface WebsiteSettingsDoc extends BaseDocument {

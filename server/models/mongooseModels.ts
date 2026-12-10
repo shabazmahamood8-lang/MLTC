@@ -373,13 +373,159 @@ const successStorySchema = new Schema(
 
 const contactMessageSchema = new Schema(
   {
-    name: { type: String, required: true },
-    email: { type: String, required: true },
-    phone: { type: String, required: true },
-    subject: { type: String, required: true },
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    phone: { type: String, required: true, trim: true },
+    subject: { type: String, required: true, trim: true },
     message: { type: String, required: true },
     status: { type: String, enum: ['new', 'read', 'replied', 'archived'], default: 'new' },
     adminNotes: { type: String },
+    inquiryType: { type: String, enum: ['general', 'global_immigration'], default: 'general' },
+    preferredCountry: { type: String, trim: true },
+    preferredProgram: { type: String, trim: true },
+    serviceInterest: { type: String, trim: true },
+    immigrationStatus: {
+      type: String,
+      enum: ['New', 'Contacted', 'Processing', 'Document Required', 'Approved', 'Rejected', 'Completed'],
+      default: 'New',
+    },
+    sourcePage: { type: String, trim: true },
+  },
+  { timestamps: true }
+);
+contactMessageSchema.index({ inquiryType: 1, immigrationStatus: 1, preferredCountry: 1, createdAt: -1 });
+
+const inquiryNoteSchema = new Schema(
+  {
+    inquiryId: { type: Types.ObjectId, ref: 'ContactMessage', required: true },
+    authorId: { type: Types.ObjectId, ref: 'User', required: true },
+    authorName: { type: String, required: true },
+    note: { type: String, required: true },
+  },
+  { timestamps: true }
+);
+inquiryNoteSchema.index({ inquiryId: 1, createdAt: -1 });
+
+const immigrationSettingsSchema = new Schema(
+  {
+    singletonKey: { type: String, required: true, unique: true, default: 'primary' },
+    heroTitle: { type: String, required: true },
+    heroSubtitle: { type: String, required: true },
+    heroDescription: { type: String, required: true },
+    heroImageUrl: { type: String, required: true },
+    heroPrimaryCtaText: { type: String, required: true },
+    heroPrimaryCtaUrl: { type: String, required: true },
+    heroSecondaryCtaText: { type: String, required: true },
+    heroSecondaryCtaUrl: { type: String, required: true },
+    heroVisible: { type: Boolean, default: true },
+    worldSuccessTitle: { type: String, required: true },
+    worldSuccessSubtitle: { type: String, required: true },
+    worldSuccessDescription: { type: String, required: true },
+    worldSuccessImageUrl: { type: String, required: true },
+    worldSuccessCtaText: { type: String, required: true },
+    worldSuccessCtaUrl: { type: String, required: true },
+    worldSuccessVisible: { type: Boolean, default: true },
+    whyChooseTitle: { type: String, required: true },
+    whyChooseSubtitle: { type: String, required: true },
+    whyChooseVisible: { type: Boolean, default: true },
+    consultationTitle: { type: String, required: true },
+    consultationDescription: { type: String, required: true },
+    consultationWhatsappNumber: { type: String, required: true },
+    consultationPhone: { type: String, required: true },
+    consultationEmail: { type: String, required: true },
+    consultationAddress: { type: String, required: true },
+    consultationCtaText: { type: String, required: true },
+    consultationCtaUrl: { type: String, required: true },
+    consultationVisible: { type: Boolean, default: true },
+    whatsappNumber: { type: String, required: true },
+    whatsappDefaultMessage: { type: String, required: true },
+    whatsappVisible: { type: Boolean, default: true },
+    whatsappTooltip: { type: String, required: true },
+    whatsappPosition: { type: String, enum: ['bottom-right', 'bottom-left'], default: 'bottom-right' },
+    seoTitle: { type: String, required: true },
+    seoDescription: { type: String, required: true },
+    seoKeywords: { type: String, default: '' },
+    ogImageUrl: { type: String, default: '' },
+    canonicalUrl: { type: String, default: '' },
+    robotsIndex: { type: Boolean, default: true },
+    updatedBy: { type: String },
+  },
+  { timestamps: true }
+);
+
+const studyDestinationSchema = new Schema(
+  {
+    countryName: { type: String, required: true, trim: true },
+    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    headline: { type: String, required: true, trim: true },
+    imageUrl: { type: String, required: true },
+    flagUrl: { type: String, default: '' },
+    summary: { type: String, required: true },
+    degreeFocus: { type: String, required: true },
+    languageFocus: { type: String, required: true },
+    studyOpportunities: [{ type: String }],
+    requirements: [{ type: String }],
+    benefits: [{ type: String }],
+    topics: [{ title: String, description: String }],
+    ctaText: { type: String, required: true },
+    ctaUrl: { type: String, required: true },
+    displayOrder: { type: Number, default: 1 },
+    status: { type: String, enum: ['published', 'draft'], default: 'published' },
+  },
+  { timestamps: true }
+);
+studyDestinationSchema.index({ status: 1, displayOrder: 1 });
+
+const immigrationServiceSchema = new Schema(
+  {
+    title: { type: String, required: true, trim: true },
+    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    shortDescription: { type: String, required: true },
+    detailedInfo: { type: String, default: '' },
+    iconName: { type: String, default: 'Compass' },
+    imageUrl: { type: String, default: '' },
+    displayOrder: { type: Number, default: 1 },
+    status: { type: String, enum: ['published', 'draft'], default: 'published' },
+  },
+  { timestamps: true }
+);
+immigrationServiceSchema.index({ status: 1, displayOrder: 1 });
+
+const immigrationSuccessStorySchema = new Schema(
+  {
+    studentName: { type: String, required: true, trim: true },
+    destinationCountry: { type: String, required: true, trim: true },
+    programTitle: { type: String, required: true, trim: true },
+    description: { type: String, required: true },
+    testimonial: { type: String, default: '' },
+    studentPhotoUrl: { type: String, default: '' },
+    displayOrder: { type: Number, default: 1 },
+    featured: { type: Boolean, default: false },
+    status: { type: String, enum: ['published', 'draft'], default: 'published' },
+  },
+  { timestamps: true }
+);
+immigrationSuccessStorySchema.index({ status: 1, displayOrder: 1 });
+
+const immigrationWhyChooseSchema = new Schema(
+  {
+    title: { type: String, required: true, trim: true },
+    description: { type: String, required: true },
+    iconName: { type: String, default: 'CheckCircle2' },
+    displayOrder: { type: Number, default: 1 },
+    status: { type: String, enum: ['published', 'draft'], default: 'published' },
+  },
+  { timestamps: true }
+);
+immigrationWhyChooseSchema.index({ status: 1, displayOrder: 1 });
+
+const mediaAssetSchema = new Schema(
+  {
+    filename: { type: String, required: true },
+    mimeType: { type: String, enum: ['image/png', 'image/jpeg', 'image/webp'], required: true },
+    sizeBytes: { type: Number, required: true },
+    base64Data: { type: String, required: true },
+    uploadedBy: { type: Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: true }
 );
@@ -499,6 +645,13 @@ export const MongooseModels = {
   reviews: () => getModel('Review', reviewSchema),
   successStories: () => getModel('SuccessStory', successStorySchema),
   contactMessages: () => getModel('ContactMessage', contactMessageSchema),
+  inquiryNotes: () => getModel('InquiryNote', inquiryNoteSchema),
+  immigrationSettings: () => getModel('ImmigrationSettings', immigrationSettingsSchema),
+  studyDestinations: () => getModel('StudyDestination', studyDestinationSchema),
+  immigrationServices: () => getModel('ImmigrationService', immigrationServiceSchema),
+  immigrationSuccessStories: () => getModel('ImmigrationSuccessStory', immigrationSuccessStorySchema),
+  immigrationWhyChooseItems: () => getModel('ImmigrationWhyChoose', immigrationWhyChooseSchema),
+  mediaAssets: () => getModel('MediaAsset', mediaAssetSchema),
   websiteSettings: () => getModel('WebsiteSettings', websiteSettingsSchema),
   smsLogs: () => getModel('SMSLog', smsLogSchema),
   emailLogs: () => getModel('EmailLog', emailLogSchema),

@@ -223,6 +223,11 @@ const contactSchema = z.object({
   phone: z.string().min(8).max(25),
   subject: z.string().min(2).max(150),
   message: z.string().min(10).max(2000),
+  inquiryType: z.enum(['general', 'global_immigration']).optional(),
+  preferredCountry: z.string().max(100).optional(),
+  preferredProgram: z.string().max(120).optional(),
+  serviceInterest: z.string().max(120).optional(),
+  sourcePage: z.string().max(120).optional(),
 });
 
 router.post('/contact', rateLimit(10, 60_000), async (req, res) => {
@@ -231,6 +236,9 @@ router.post('/contact', rateLimit(10, 60_000), async (req, res) => {
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid contact form data.' });
     }
+    const inferredType =
+      parsed.data.inquiryType ||
+      (parsed.data.preferredCountry || parsed.data.preferredProgram ? 'global_immigration' : 'general');
     const created = await db.create('contactMessages', {
       name: parsed.data.name.trim(),
       email: parsed.data.email.trim().toLowerCase(),
@@ -238,6 +246,12 @@ router.post('/contact', rateLimit(10, 60_000), async (req, res) => {
       subject: parsed.data.subject.trim(),
       message: parsed.data.message.trim(),
       status: 'new',
+      inquiryType: inferredType,
+      preferredCountry: parsed.data.preferredCountry?.trim() || undefined,
+      preferredProgram: parsed.data.preferredProgram?.trim() || undefined,
+      serviceInterest: parsed.data.serviceInterest?.trim() || undefined,
+      immigrationStatus: 'New',
+      sourcePage: parsed.data.sourcePage?.trim() || undefined,
     });
     return res.status(201).json({
       message: 'Your inquiry has been received by Mission Language Training Center. We will respond shortly.',
@@ -245,6 +259,64 @@ router.post('/contact', rateLimit(10, 60_000), async (req, res) => {
     });
   } catch (err) {
     return res.status(400).json({ error: safeErrorMessage(err) });
+  }
+});
+
+router.get('/global-immigration', async (_req, res) => {
+  try {
+    const [settings, destinations, services, stories, whyChooseItems, siteSettings] = await Promise.all([
+      db.findOne('immigrationSettings', { singletonKey: 'primary' }),
+      db.find('studyDestinations', { status: 'published' }, { sort: { displayOrder: 1, createdAt: 1 } }),
+      db.find('immigrationServices', { status: 'published' }, { sort: { displayOrder: 1, createdAt: 1 } }),
+      db.find('immigrationSuccessStories', { status: 'published' }, { sort: { featured: -1, displayOrder: 1, createdAt: -1 } }),
+      db.find('immigrationWhyChooseItems', { status: 'published' }, { sort: { displayOrder: 1, createdAt: 1 } }),
+      db.findOne('websiteSettings', { singletonKey: 'primary' }),
+    ]);
+
+    return res.json({
+      settings,
+      siteSettings,
+      destinations,
+      services,
+      stories,
+      whyChooseItems,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: safeErrorMessage(err) });
+  }
+});
+
+router.get('/whatsapp-config', async (_req, res) => {
+  try {
+    const settings = await db.findOne('immigrationSettings', { singletonKey: 'primary' });
+    return res.json({
+      whatsappNumber: settings?.whatsappNumber || '+8801782804921',
+      whatsappDefaultMessage:
+        settings?.whatsappDefaultMessage ||
+        'Hello Mission Language Training Center, I would like to know more about your courses and services.',
+      whatsappVisible: settings?.whatsappVisible ?? true,
+      whatsappTooltip: settings?.whatsappTooltip || 'Chat with us on WhatsApp',
+      whatsappPosition: settings?.whatsappPosition || 'bottom-right',
+    });
+  } catch (err) {
+    return res.status(500).json({ error: safeErrorMessage(err) });
+  }
+});
+
+router.get('/media/:id', async (req, res) => {
+  try {
+    const asset = await db.findById('mediaAssets', req.params.id);
+    if (!asset) {
+      return res.status(404).json({ error: 'Media asset not found.' });
+    }
+    const buf = Buffer.from(asset.base64Data, 'base64');
+    res.setHeader('Content-Type', asset.mimeType);
+    res.setHeader('Content-Length', String(buf.length));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.send(buf);
+  } catch (err) {
+    return res.status(404).json({ error: safeErrorMessage(err) });
   }
 });
 
