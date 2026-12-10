@@ -4,6 +4,8 @@ import HomePage from './pages/HomePage';
 import CoursesPage from './pages/CoursesPage';
 import CourseDetailPage from './pages/CourseDetailPage';
 import { MentorsPage, SuccessStoriesPage, ContactPage } from './pages/PublicDirectoryPages';
+import GlobalImmigrationPage from './pages/GlobalImmigrationPage';
+import { FloatingWhatsAppButton } from './components/WhatsAppWidget';
 import {
   LoginPage,
   RegisterPage,
@@ -24,6 +26,7 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/courses" element={<CoursesPage />} />
           <Route path="/courses/:slug" element={<CourseDetailPage />} />
+          <Route path="/global-immigration" element={<GlobalImmigrationPage />} />
           <Route path="/mentors" element={<MentorsPage />} />
           <Route path="/success-stories" element={<SuccessStoriesPage />} />
           <Route path="/contact" element={<ContactPage />} />
@@ -44,6 +47,7 @@ export default function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <FloatingWhatsAppButton />
       </BrowserRouter>
     </AuthProvider>
   );

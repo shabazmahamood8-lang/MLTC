@@ -20,3 +20,23 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+@keyframes mltc-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.animate-whatsapp-float {
+  animation: mltc-float 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-whatsapp-float {
+    animation: none;
+  }
+}
+

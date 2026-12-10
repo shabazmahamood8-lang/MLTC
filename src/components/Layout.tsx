@@ -47,6 +47,7 @@ export function PublicLayout({
   const navItems = [
     { label: 'Home', to: '/' },
     { label: 'Courses', to: '/courses' },
+    { label: 'Global Immigration', to: '/global-immigration' },
     { label: 'Mentors', to: '/mentors' },
     { label: 'Success Stories', to: '/success-stories' },
     { label: 'Contact', to: '/contact' },
@@ -79,8 +80,8 @@ export function PublicLayout({
             </span>
           </Link>
 
-          {/* Zone 2: 5 clean single-line text nav links */}
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+          {/* Zone 2: clean single-line text nav links */}
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
             {navItems.map((item) => {
               const active = location.pathname === item.to;
               return (
@@ -189,6 +190,7 @@ export function PublicLayout({
             <h4 className="font-display font-semibold text-sm text-amber-400 mb-3">Programs &amp; Directory</h4>
             <ul className="space-y-2 text-sm text-slate-300">
               <li><Link to="/courses" className="hover:text-white transition-colors">All Courses</Link></li>
+              <li><Link to="/global-immigration" className="hover:text-white transition-colors">Global Immigration</Link></li>
               <li><Link to="/mentors" className="hover:text-white transition-colors">Our Mentors</Link></li>
               <li><Link to="/success-stories" className="hover:text-white transition-colors">Success Stories</Link></li>
               <li><Link to="/contact" className="hover:text-white transition-colors">Contact Campus</Link></li>
